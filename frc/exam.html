@@ -613,6 +613,13 @@ function submitExam(timeUp) {
   if (history.length > 10) history.shift();
   localStorage.setItem(FRC_EXAM_KEY, JSON.stringify(history));
 
+  // Homepage FRC progress bar: 50% flashcards seen + 50% exam taken (same formula as flashcards.html)
+  try {
+    const fcSeen = JSON.parse(localStorage.getItem('frc_fc_seen') || '[]').length;
+    const fcPct  = typeof FLASHCARDS !== 'undefined' && FLASHCARDS.length ? Math.min(100, Math.round(fcSeen / FLASHCARDS.length * 100)) : 0;
+    localStorage.setItem('frc_total_progress', String(Math.round((fcPct + 100) / 2)));
+  } catch (e) {}
+
   showResults(correct, grade, pass, timeUsed);
 }
 

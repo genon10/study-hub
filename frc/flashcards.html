@@ -10,40 +10,630 @@
 <script src="../shared/utils.js"></script>
 </head>
 <body>
+<script src="js/data.js"></script>
 
 <div class="page-header">
   <div class="page-header-inner">
     <span class="page-eyebrow">FRC · כרטיסיות</span>
     <h1 class="page-title">כרטיסיות לימוד</h1>
-    <p class="page-subtitle">5 מצבי לימוד — הפוך · למד · התאם · נכון/לא נכון · כתוב</p>
+    <p class="page-subtitle" id="mode-desc" aria-live="polite"></p>
   </div>
 </div>
 
 <main class="page-main">
 
-  <div class="hbox blue">
-    💡 כרטיסיות FRC יהיו זמינות בקרוב. בינתיים, השתמש בנושאים ובחידון.
+  <!-- MODE TABS -->
+  <div class="mode-buttons" id="mode-tabs" role="tablist">
+    <button class="mode-btn" role="tab" data-mode="flip"  data-i18n="mode.flip"></button>
+    <button class="mode-btn" role="tab" data-mode="learn" data-i18n="mode.learn"></button>
+    <button class="mode-btn" role="tab" data-mode="match" data-i18n="mode.match"></button>
+    <button class="mode-btn" role="tab" data-mode="tf"    data-i18n="mode.tf"></button>
+    <button class="mode-btn" role="tab" data-mode="write" data-i18n="mode.write"></button>
   </div>
 
-  <div class="card-grid">
-    <a href="topics.html" class="card">
-      <span class="card-icon">📖</span>
-      <div class="card-title">נושאים</div>
-      <div class="card-desc">לימוד מעמיק של כל מערכות הרובוט</div>
-    </a>
-    <a href="quiz.html" class="card">
-      <span class="card-icon">❓</span>
-      <div class="card-title">חידון</div>
-      <div class="card-desc">תרגול שאלות ומשוב מיידי</div>
-    </a>
-    <a href="exam.html" class="card">
-      <span class="card-icon">📝</span>
-      <div class="card-title">בחינה</div>
-      <div class="card-desc">מבחן מדומה בסגנון בגרות</div>
-    </a>
-  </div>
+  <!-- LANG TOGGLE -->
+  <div style="display:flex;justify-content:flex-end;margin-bottom:12px" id="lang-wrap"></div>
+
+  <!-- ══════════════════ FLIP MODE ══════════════════ -->
+  <section id="mode-flip" hidden>
+    <div class="fc-stats" id="flip-stats"></div>
+    <div class="progress-dots" id="flip-dots" aria-hidden="true"></div>
+    <div class="fc-swipe-hint" data-i18n="fc.swipe-hint"></div>
+    <div class="fc-wrap" id="flip-outer">
+      <div class="fc-card-scene">
+        <div class="fc" id="flip-card" role="button" tabindex="0" aria-live="polite">
+          <div class="fc-front">
+            <span class="fc-label" data-i18n="fcp.label.q"></span>
+            <div class="fc-content" id="flip-q"></div>
+            <span class="flip-hint" data-i18n="fc.flip-hint"></span>
+          </div>
+          <div class="fc-back">
+            <span class="fc-label" data-i18n="fcp.label.a"></span>
+            <div class="fc-content" id="flip-a"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fc-nav">
+      <button data-i18n="fc.prev" onclick="flipPrev()"></button>
+      <span class="fc-count" id="flip-count"></span>
+      <button data-i18n="fc.next" onclick="flipNext()"></button>
+    </div>
+    <div class="fc-actions">
+      <button class="btn btn-secondary" onclick="markSeen()" id="btn-seen"></button>
+      <button class="btn btn-danger" data-i18n="btn.reset-seen" onclick="resetSeen()"></button>
+    </div>
+    <div class="fc-kbd-hint" data-i18n="fcp.kbd"></div>
+  </section>
+
+  <!-- ══════════════════ LEARN MODE ══════════════════ -->
+  <section id="mode-learn" hidden>
+    <div class="learn-sides">
+      <button class="learn-side-btn active" id="lside-q" data-i18n="fcp.label.q" onclick="setLearnSide('q')"></button>
+      <button class="learn-side-btn" id="lside-a" data-i18n="fcp.label.a" onclick="setLearnSide('a')"></button>
+    </div>
+    <div class="progress-dots" id="learn-dots" aria-hidden="true"></div>
+    <div class="learn-card" id="learn-card" aria-live="polite"></div>
+    <div class="btn-row" id="learn-reveal-wrap">
+      <button class="btn btn-secondary" data-i18n="btn.show-ans" onclick="learnReveal()"></button>
+    </div>
+    <div id="learn-answer-wrap" hidden>
+      <div class="learn-card answer" id="learn-answer-card" aria-live="polite"></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary btn-knew"  data-i18n="btn.knew-it" onclick="learnGotIt()"></button>
+        <button class="btn btn-secondary btn-again" data-i18n="btn.again"   onclick="learnAgain()"></button>
+      </div>
+    </div>
+    <div class="fc-nav">
+      <button data-i18n="fc.prev" onclick="learnPrev()"></button>
+      <span class="fc-count" id="learn-count"></span>
+      <button data-i18n="fc.next" onclick="learnNext()"></button>
+    </div>
+    <div style="text-align:center;font-size:.78rem;color:var(--muted)" id="learn-stats" aria-live="polite"></div>
+  </section>
+
+  <!-- ══════════════════ MATCH MODE ══════════════════ -->
+  <section id="mode-match" hidden>
+    <div class="mode-head">
+      <span class="fc-count" id="match-progress"></span>
+      <span class="match-timer" id="match-timer">0:00</span>
+      <button class="btn btn-secondary" style="font-size:.76rem" data-i18n="fcp.match.reshuffle" onclick="startMatch()"></button>
+    </div>
+    <div class="match-best" id="match-best"></div>
+    <div class="match-grid" id="match-grid"></div>
+    <div id="match-done" hidden>
+      <div class="card card-glass done-card">
+        <div class="done-icon">🎉</div>
+        <div class="done-title" data-i18n="fcp.match.done"></div>
+        <div class="done-sub" id="match-done-time"></div>
+        <button class="btn btn-primary" data-i18n="fcp.new-round" onclick="startMatch()"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ TRUE/FALSE MODE ══════════════════ -->
+  <section id="mode-tf" hidden>
+    <div class="mode-head">
+      <span class="fc-count" id="tf-count"></span>
+      <span id="tf-score" style="font-size:.82rem;color:var(--muted)"></span>
+    </div>
+    <div class="prog-wrap" style="margin-bottom:14px"><div class="prog-bar" id="tf-prog" style="width:0%"></div></div>
+    <div id="tf-body">
+      <div class="tf-statement" id="tf-statement" aria-live="polite"></div>
+      <div class="tf-btns">
+        <button class="tf-true"  data-i18n="tf.true-btn"  id="tf-true-btn"  onclick="answerTF(true)"></button>
+        <button class="tf-false" data-i18n="tf.false-btn" id="tf-false-btn" onclick="answerTF(false)"></button>
+      </div>
+      <div class="tf-explanation" id="tf-explanation" aria-live="polite"></div>
+      <div style="text-align:center">
+        <button class="btn btn-primary" id="tf-next" data-i18n="fc.next" onclick="nextTF()" hidden></button>
+      </div>
+    </div>
+    <div id="tf-done" hidden>
+      <div class="card card-glass done-card">
+        <div class="done-icon" id="tf-done-icon"></div>
+        <div class="done-title" id="tf-done-title"></div>
+        <div class="done-sub" id="tf-done-sub"></div>
+        <button class="btn btn-primary" data-i18n="fcp.try-again" onclick="startTF()"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════ WRITE MODE ══════════════════ -->
+  <section id="mode-write" hidden>
+    <div class="mode-head">
+      <span class="fc-count" id="write-count"></span>
+      <span id="write-score" style="font-size:.82rem;color:var(--muted)"></span>
+    </div>
+    <div class="prog-wrap" style="margin-bottom:14px"><div class="prog-bar" id="write-prog" style="width:0%"></div></div>
+    <div id="write-body">
+      <div class="write-prompt" id="write-prompt" aria-live="polite"></div>
+      <div class="write-input-row">
+        <input type="text" class="write-input" id="write-input" aria-labelledby="write-prompt"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+               onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitWrite(); }">
+        <button class="btn btn-primary" data-i18n="write.check" onclick="submitWrite()"></button>
+        <button class="btn btn-secondary" data-i18n="fcp.write.skip" onclick="submitWrite(true)"></button>
+      </div>
+      <div class="write-feedback" id="write-feedback" aria-live="polite"></div>
+      <div style="text-align:center;margin-top:8px">
+        <button class="btn btn-secondary" id="write-next" data-i18n="fc.next" onclick="nextWrite()" hidden></button>
+      </div>
+    </div>
+    <div id="write-done" hidden>
+      <div class="card card-glass done-card">
+        <div class="done-icon" id="write-done-icon"></div>
+        <div class="done-title" id="write-done-title"></div>
+        <div class="done-sub" id="write-done-sub"></div>
+        <button class="btn btn-primary" data-i18n="fcp.try-again" onclick="startWrite()"></button>
+      </div>
+    </div>
+  </section>
 
 </main>
 
+<script>
+/* ================================================================
+   FRC FLASHCARDS — 5 study modes, mirrors minesweeper/flashcards.html.
+   Data: FLASHCARDS, MATCH_PAIRS, TRUEFALSE_QUESTIONS, WRITE_CARDS (js/data.js).
+   localStorage keys use the frc_ prefix only.
+   ================================================================ */
+const FRC_KEYS = {
+  FC_SEEN:    'frc_fc_seen',
+  FC_IDX:     'frc_fc_idx',
+  FC_MODE:    'frc_fc_mode',
+  TF_HISTORY: 'frc_tf_history',
+  WRITE_HISTORY: 'frc_write_history',
+  MATCH_BEST: 'frc_match_best',
+  EXAM_HISTORY: 'frc_exam_history',
+  TOTAL:      'frc_total_progress',
+};
+const MODE_ORDER = ['flip', 'learn', 'match', 'tf', 'write'];
+const MATCH_SIZE = 6;
+
+/* template helper: tv('fcp.done.sub', {n:3,total:5}) */
+function tv(key, vars) {
+  return t(key).replace(/\{(\w+)\}/g, (_, k) => (vars && k in vars) ? vars[k] : '');
+}
+
+/* Homepage progress bar reads frc_total_progress (0-100).
+   50% weight = flashcards seen, 50% = took at least one exam. */
+function updateFrcProgress() {
+  try {
+    const seen  = Store.get(FRC_KEYS.FC_SEEN, []).length;
+    const fcPct = Math.min(100, Math.round(seen / FLASHCARDS.length * 100));
+    const exams = Store.get(FRC_KEYS.EXAM_HISTORY, []);
+    const total = Math.round((fcPct + (exams.length ? 100 : 0)) / 2);
+    localStorage.setItem(FRC_KEYS.TOTAL, String(total));
+  } catch (e) {}
+}
+
+/* Write mode: tolerant compare — case/space/hyphen-insensitive,
+   and "FOC (Field-Oriented Control)" accepts "FOC" or the long form. */
+function frcCheckAnswer(input, answer) {
+  const norm = s => String(s).toLowerCase().replace(/[\s\-_.'"]/g, '');
+  const u = norm(input);
+  if (!u) return false;
+  const variants = [answer];
+  const m = answer.match(/^(.*?)\s*\((.*)\)\s*$/);
+  if (m) variants.push(m[1], m[2]);
+  return variants.some(v => norm(v) === u);
+}
+
+/* ---- Mode switcher ---- */
+let currentMode = Store.get(FRC_KEYS.FC_MODE, 'flip');
+if (!MODE_ORDER.includes(currentMode)) currentMode = 'flip';
+
+function setMode(mode) {
+  if (currentMode === 'match' && mode !== 'match') stopMatchTimer();
+  currentMode = mode;
+  Store.set(FRC_KEYS.FC_MODE, mode);
+  MODE_ORDER.forEach(m => { document.getElementById('mode-' + m).hidden = m !== mode; });
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    const on = b.dataset.mode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.getElementById('mode-desc').textContent = t('fcp.desc.' + mode);
+  if (mode === 'flip')  renderFlip();
+  if (mode === 'learn') initLearn();
+  if (mode === 'match') startMatch();
+  if (mode === 'tf')    startTF();
+  if (mode === 'write') startWrite();
+}
+document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+/* ---- Language ---- */
+function applyStaticI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  const lw = document.getElementById('lang-wrap');
+  if (lw) lw.innerHTML = langToggleHTML();
+  document.getElementById('mode-desc').textContent = t('fcp.desc.' + currentMode);
+}
+function onLangChange() {
+  applyStaticI18n();
+  // Re-render text of the current mode without restarting it
+  if (currentMode === 'flip') renderFlip(true);
+  else if (currentMode === 'learn') { renderLearnCard(); renderLearnStats(); }
+  else if (currentMode === 'match') renderMatchGrid();
+  else if (currentMode === 'tf' && tfIdx < TRUEFALSE_QUESTIONS.length) {
+    const q = TRUEFALSE_QUESTIONS[tfOrder[tfIdx]];
+    document.getElementById('tf-statement').textContent = t(q.statement);
+    document.getElementById('tf-score').textContent = tv('fcp.correct-n', { n: tfScore });
+    const exp = document.getElementById('tf-explanation');
+    if (exp.classList.contains('show')) exp.textContent = t(q.explanation);
+  }
+  else if (currentMode === 'write' && writeIdx < WRITE_CARDS.length) {
+    document.getElementById('write-prompt').textContent = t(WRITE_CARDS[writeOrder[writeIdx]].prompt);
+    document.getElementById('write-score').textContent = tv('fcp.correct-n', { n: writeScore });
+    document.getElementById('write-input').placeholder = t('write.placeholder');
+  }
+}
+
+/* ================================================================
+   FLIP MODE
+   ================================================================ */
+let flipIdx  = Store.get(FRC_KEYS.FC_IDX, 0);
+let flipSeen = new Set(Store.get(FRC_KEYS.FC_SEEN, []).filter(i => i < FLASHCARDS.length));
+if (!(flipIdx >= 0 && flipIdx < FLASHCARDS.length)) flipIdx = 0;
+
+function renderFlip(keepSide) {
+  const card = FLASHCARDS[flipIdx];
+  document.getElementById('flip-q').textContent = t(card.q);
+  document.getElementById('flip-a').textContent = t(card.a);
+  document.getElementById('flip-count').textContent = `${flipIdx + 1} / ${FLASHCARDS.length}`;
+  const fc = document.getElementById('flip-card');
+  if (!keepSide) fc.classList.remove('flipped');
+  fc.setAttribute('aria-label', fc.classList.contains('flipped') ? t(card.a) : t(card.q));
+
+  document.getElementById('flip-dots').innerHTML = FLASHCARDS.map((_, i) => {
+    let cls = 'dot';
+    if (i === flipIdx) cls += ' active';
+    else if (flipSeen.has(i)) cls += ' seen';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+
+  const seenBtn = document.getElementById('btn-seen');
+  const isSeen = flipSeen.has(flipIdx);
+  seenBtn.textContent = isSeen ? t('btn.seen') : t('btn.mark-seen');
+  seenBtn.style.color = isSeen ? 'var(--success)' : '';
+  seenBtn.setAttribute('aria-pressed', isSeen ? 'true' : 'false');
+
+  const pct = Math.round(flipSeen.size / FLASHCARDS.length * 100);
+  document.getElementById('flip-stats').innerHTML = `
+    <div class="fc-stat"><strong>${flipSeen.size}/${FLASHCARDS.length}</strong>${esc(t('fcp.stat.seen'))}</div>
+    <div class="fc-stat"><strong>${pct}%</strong>${esc(t('fcp.stat.pct'))}</div>
+    <div class="fc-stat"><strong>${FLASHCARDS.length - flipSeen.size}</strong>${esc(t('fcp.stat.left'))}</div>`;
+  Store.set(FRC_KEYS.FC_IDX, flipIdx);
+}
+
+function flipCard() {
+  const fc = document.getElementById('flip-card');
+  fc.classList.toggle('flipped');
+  const card = FLASHCARDS[flipIdx];
+  fc.setAttribute('aria-label', fc.classList.contains('flipped') ? t(card.a) : t(card.q));
+}
+function flipNext() { flipIdx = (flipIdx + 1) % FLASHCARDS.length; renderFlip(); }
+function flipPrev() { flipIdx = (flipIdx - 1 + FLASHCARDS.length) % FLASHCARDS.length; renderFlip(); }
+function markSeen() {
+  if (flipSeen.has(flipIdx)) flipSeen.delete(flipIdx); else flipSeen.add(flipIdx);
+  Store.set(FRC_KEYS.FC_SEEN, [...flipSeen]);
+  renderFlip(true);
+  updateFrcProgress();
+}
+function resetSeen() {
+  if (!confirm(t('fcp.reset-confirm'))) return;
+  flipSeen = new Set();
+  Store.set(FRC_KEYS.FC_SEEN, []);
+  renderFlip();
+  updateFrcProgress();
+}
+
+const flipCardEl = document.getElementById('flip-card');
+let suppressClick = false;
+flipCardEl.addEventListener('click', () => { if (suppressClick) { suppressClick = false; return; } flipCard(); });
+flipCardEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); flipCard(); } });
+
+document.addEventListener('keydown', e => {
+  if (currentMode !== 'flip') return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || (tag === 'button' && e.key === ' ')) return;
+  if (e.key === 'ArrowRight') flipNext();
+  if (e.key === 'ArrowLeft')  flipPrev();
+  if (e.key === ' ') { e.preventDefault(); flipCard(); }
+});
+
+// Swipe (touch) — a swipe doesn't also flip the card
+let touchX0 = 0, touchY0 = 0;
+const flipOuter = document.getElementById('flip-outer');
+flipOuter.addEventListener('touchstart', e => { touchX0 = e.touches[0].clientX; touchY0 = e.touches[0].clientY; }, { passive: true });
+flipOuter.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchX0;
+  const dy = e.changedTouches[0].clientY - touchY0;
+  if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 400);
+    dx > 0 ? flipNext() : flipPrev();   // RTL: swipe right = next (matches the on-screen hint)
+  }
+}, { passive: true });
+
+/* ================================================================
+   LEARN MODE
+   ================================================================ */
+let learnIdx = 0, learnSide = 'q', learnOrder = [];
+let learnGot = new Set(), learnReview = new Set();
+
+function initLearn() {
+  learnOrder = shuffle([...Array(FLASHCARDS.length).keys()]);
+  learnIdx = 0;
+  learnGot.clear(); learnReview.clear();
+  renderLearn();
+}
+function setLearnSide(side) {
+  learnSide = side;
+  document.getElementById('lside-q').classList.toggle('active', side === 'q');
+  document.getElementById('lside-a').classList.toggle('active', side === 'a');
+  renderLearnCard();
+}
+function renderLearn() {
+  renderLearnCard();
+  document.getElementById('learn-count').textContent = `${learnIdx + 1} / ${FLASHCARDS.length}`;
+  document.getElementById('learn-answer-wrap').hidden = true;
+  document.getElementById('learn-reveal-wrap').hidden = false;
+  document.getElementById('learn-dots').innerHTML = learnOrder.map((qi, i) => {
+    let cls = 'dot';
+    if (i === learnIdx) cls += ' active';
+    else if (learnGot.has(qi)) cls += ' seen';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+  renderLearnStats();
+}
+function renderLearnStats(done) {
+  const el = document.getElementById('learn-stats');
+  if (done) el.textContent = tv('fcp.learn.done', { got: learnGot.size, total: FLASHCARDS.length });
+  else el.textContent = (learnGot.size || learnReview.size) ? tv('fcp.learn.stats', { got: learnGot.size, rev: learnReview.size }) : '';
+}
+function renderLearnCard() {
+  const card = FLASHCARDS[learnOrder[learnIdx]];
+  document.getElementById('learn-card').textContent = learnSide === 'q' ? t(card.q) : t(card.a);
+  document.getElementById('learn-answer-card').textContent = learnSide === 'q' ? t(card.a) : t(card.q);
+}
+function learnReveal() {
+  document.getElementById('learn-reveal-wrap').hidden = true;
+  document.getElementById('learn-answer-wrap').hidden = false;
+}
+function learnGotIt() {
+  const qi = learnOrder[learnIdx];
+  learnGot.add(qi); learnReview.delete(qi);
+  // "Got it" also counts the card as seen for overall progress
+  flipSeen.add(qi);
+  Store.set(FRC_KEYS.FC_SEEN, [...flipSeen]);
+  updateFrcProgress();
+  learnNext();
+}
+function learnAgain() { learnReview.add(learnOrder[learnIdx]); learnGot.delete(learnOrder[learnIdx]); learnNext(); }
+function learnNext() {
+  if (learnIdx < FLASHCARDS.length - 1) { learnIdx++; renderLearn(); }
+  else renderLearnStats(true);
+}
+function learnPrev() { if (learnIdx > 0) { learnIdx--; renderLearn(); } }
+
+/* ================================================================
+   MATCH MODE
+   ================================================================ */
+let matchTiles = [], matchSelected = -1, matchMatched = new Set(), matchWrong = new Set();
+let matchLocked = false, matchTimerInt = null, matchSeconds = 0;
+
+function stopMatchTimer() { clearInterval(matchTimerInt); matchTimerInt = null; }
+
+function startMatch() {
+  const pairs = shuffle([...MATCH_PAIRS]).slice(0, MATCH_SIZE);
+  matchTiles = shuffle([
+    ...pairs.map((p, i) => ({ pairIdx: i, text: p.term, isTerm: true })),
+    ...pairs.map((p, i) => ({ pairIdx: i, text: p.def,  isTerm: false })),
+  ]);
+  matchSelected = -1; matchMatched = new Set(); matchWrong = new Set();
+  matchLocked = false; matchSeconds = 0;
+  stopMatchTimer();
+  document.getElementById('match-done').hidden = true;
+  document.getElementById('match-timer').textContent = '0:00';
+  renderMatchGrid();
+}
+
+function renderMatchGrid() {
+  const best = Store.get(FRC_KEYS.MATCH_BEST, 0);
+  document.getElementById('match-best').textContent = best ? tv('fcp.match.best', { t: fmtTime(best) }) : '';
+  document.getElementById('match-progress').textContent = tv('fcp.match.pairs', { n: matchMatched.size, total: MATCH_SIZE });
+  document.getElementById('match-grid').innerHTML = matchTiles.map((tile, i) => {
+    let cls = 'match-tile';
+    if (tile.isTerm) cls += ' term';
+    const matched = matchMatched.has(tile.pairIdx);
+    if (matched) cls += ' matched';
+    else if (matchWrong.has(i)) cls += ' wrong';
+    else if (matchSelected === i) cls += ' selected';
+    return `<button type="button" class="${cls}" ${matched ? 'disabled' : ''} aria-pressed="${matchSelected === i}" onclick="clickMatch(${i})">${esc(tile.text)}</button>`;
+  }).join('');
+}
+
+function finishMatch() {
+  stopMatchTimer();
+  const best = Store.get(FRC_KEYS.MATCH_BEST, 0);
+  const el = document.getElementById('match-done-time');
+  if (!best || matchSeconds < best) {
+    Store.set(FRC_KEYS.MATCH_BEST, matchSeconds);
+    el.textContent = tv('fcp.match.newbest', { t: fmtTime(matchSeconds) });
+  } else {
+    el.textContent = tv('fcp.match.time', { t: fmtTime(matchSeconds), b: fmtTime(best) });
+  }
+  document.getElementById('match-done').hidden = false;
+}
+
+function clickMatch(i) {
+  if (matchLocked || matchMatched.has(matchTiles[i].pairIdx)) return;
+  if (!matchTimerInt && matchMatched.size === 0 && matchSelected === -1) {
+    matchTimerInt = setInterval(() => {
+      matchSeconds++;
+      document.getElementById('match-timer').textContent = fmtTime(matchSeconds);
+    }, 1000);
+  }
+  matchWrong.clear();
+  if (matchSelected === i) { matchSelected = -1; renderMatchGrid(); return; }
+  if (matchSelected === -1) { matchSelected = i; renderMatchGrid(); return; }
+
+  const a = matchTiles[matchSelected], b = matchTiles[i], prev = matchSelected;
+  matchSelected = -1;
+  if (a.pairIdx === b.pairIdx && a.isTerm !== b.isTerm) {
+    matchMatched.add(a.pairIdx);
+    renderMatchGrid();
+    if (matchMatched.size === MATCH_SIZE) finishMatch();
+  } else {
+    matchLocked = true;
+    matchWrong = new Set([prev, i]);
+    renderMatchGrid();
+    setTimeout(() => { matchLocked = false; matchWrong.clear(); renderMatchGrid(); }, 650);
+  }
+}
+
+/* ================================================================
+   TRUE / FALSE MODE
+   ================================================================ */
+let tfOrder = [], tfIdx = 0, tfScore = 0, tfAnswered = false;
+
+function startTF() {
+  tfOrder = shuffle([...Array(TRUEFALSE_QUESTIONS.length).keys()]);
+  tfIdx = 0; tfScore = 0; tfAnswered = false;
+  document.getElementById('tf-done').hidden = true;
+  document.getElementById('tf-body').hidden = false;
+  renderTF();
+}
+function setProg(id, idx, total) {
+  const pct = Math.round(idx / total * 100);
+  const bar = document.getElementById(id);
+  bar.style.width = pct + '%';
+  bar.style.background = 'var(--frc-accent)';
+}
+function renderTF() {
+  const q = TRUEFALSE_QUESTIONS[tfOrder[tfIdx]];
+  document.getElementById('tf-statement').textContent = t(q.statement);
+  document.getElementById('tf-count').textContent = `${tfIdx + 1} / ${TRUEFALSE_QUESTIONS.length}`;
+  document.getElementById('tf-score').textContent = tv('fcp.correct-n', { n: tfScore });
+  setProg('tf-prog', tfIdx, TRUEFALSE_QUESTIONS.length);
+  tfAnswered = false;
+  const tb = document.getElementById('tf-true-btn'), fb = document.getElementById('tf-false-btn');
+  tb.className = 'tf-true'; fb.className = 'tf-false';
+  tb.disabled = false; fb.disabled = false;
+  document.getElementById('tf-explanation').className = 'tf-explanation';
+  document.getElementById('tf-next').hidden = true;
+}
+function answerTF(answer) {
+  if (tfAnswered) return;
+  tfAnswered = true;
+  const q = TRUEFALSE_QUESTIONS[tfOrder[tfIdx]];
+  const ok = answer === q.correct;
+  if (ok) tfScore++;
+  const tb = document.getElementById('tf-true-btn'), fb = document.getElementById('tf-false-btn');
+  tb.disabled = true; fb.disabled = true;
+  const chosen = answer ? tb : fb, right = q.correct ? tb : fb;
+  chosen.classList.add(ok ? 'correct' : 'wrong');
+  right.classList.add('correct');
+  const exp = document.getElementById('tf-explanation');
+  exp.textContent = t(q.explanation);
+  exp.className = 'tf-explanation show';
+  document.getElementById('tf-score').textContent = tv('fcp.correct-n', { n: tfScore });
+  const next = document.getElementById('tf-next');
+  next.hidden = false;
+  next.focus();
+}
+function nextTF() {
+  tfIdx++;
+  if (tfIdx >= TRUEFALSE_QUESTIONS.length) finishTF(); else renderTF();
+}
+function doneText(score, total, prefix) {
+  const pct = Math.round(score / total * 100);
+  document.getElementById(prefix + '-done-icon').textContent  = pct >= 80 ? '🎉' : pct >= 55 ? '👍' : '📚';
+  document.getElementById(prefix + '-done-title').textContent = t(pct >= 80 ? 'fcp.done.great' : pct >= 55 ? 'fcp.done.ok' : 'fcp.done.more');
+  document.getElementById(prefix + '-done-sub').textContent   = tv('fcp.done.sub', { n: score, total, p: pct });
+}
+function pushHistory(key, score, total) {
+  const h = Store.get(key, []);
+  h.push({ date: todayStr(), score, total });
+  while (h.length > 10) h.shift();
+  Store.set(key, h);
+}
+function finishTF() {
+  pushHistory(FRC_KEYS.TF_HISTORY, tfScore, TRUEFALSE_QUESTIONS.length);
+  setProg('tf-prog', 1, 1);
+  document.getElementById('tf-body').hidden = true;
+  document.getElementById('tf-done').hidden = false;
+  doneText(tfScore, TRUEFALSE_QUESTIONS.length, 'tf');
+}
+
+/* ================================================================
+   WRITE MODE
+   ================================================================ */
+let writeOrder = [], writeIdx = 0, writeScore = 0, writeAnswered = false;
+
+function startWrite() {
+  writeOrder = shuffle([...Array(WRITE_CARDS.length).keys()]);
+  writeIdx = 0; writeScore = 0; writeAnswered = false;
+  document.getElementById('write-done').hidden = true;
+  document.getElementById('write-body').hidden = false;
+  renderWrite();
+}
+function renderWrite() {
+  const card = WRITE_CARDS[writeOrder[writeIdx]];
+  document.getElementById('write-prompt').textContent = t(card.prompt);
+  document.getElementById('write-count').textContent = `${writeIdx + 1} / ${WRITE_CARDS.length}`;
+  document.getElementById('write-score').textContent = tv('fcp.correct-n', { n: writeScore });
+  setProg('write-prog', writeIdx, WRITE_CARDS.length);
+  writeAnswered = false;
+  const input = document.getElementById('write-input');
+  input.value = ''; input.className = 'write-input'; input.disabled = false;
+  input.placeholder = t('write.placeholder');
+  if (currentMode === 'write' && window.matchMedia('(hover: hover)').matches) input.focus();
+  document.getElementById('write-feedback').className = 'write-feedback';
+  document.getElementById('write-next').hidden = true;
+}
+function submitWrite(skip) {
+  if (writeAnswered) return;
+  const input = document.getElementById('write-input');
+  if (!skip && !input.value.trim()) { input.focus(); return; }
+  const card = WRITE_CARDS[writeOrder[writeIdx]];
+  const ok = !skip && frcCheckAnswer(input.value, card.answer);
+  writeAnswered = true;
+  if (ok) writeScore++;
+  input.className = 'write-input ' + (ok ? 'correct' : 'wrong');
+  input.disabled = true;
+  const fb = document.getElementById('write-feedback');
+  fb.textContent = tv(ok ? 'fcp.write.ok' : 'fcp.write.bad', { a: card.answer });
+  fb.className = 'write-feedback ' + (ok ? 'correct' : 'wrong');
+  document.getElementById('write-score').textContent = tv('fcp.correct-n', { n: writeScore });
+  const next = document.getElementById('write-next');
+  next.hidden = false;
+  next.focus();
+}
+function nextWrite() {
+  writeIdx++;
+  if (writeIdx >= WRITE_CARDS.length) finishWrite(); else renderWrite();
+}
+function finishWrite() {
+  pushHistory(FRC_KEYS.WRITE_HISTORY, writeScore, WRITE_CARDS.length);
+  setProg('write-prog', 1, 1);
+  document.getElementById('write-body').hidden = true;
+  document.getElementById('write-done').hidden = false;
+  doneText(writeScore, WRITE_CARDS.length, 'write');
+}
+
+/* ================================================================
+   INIT — deep link from search (#fc12 → flip mode, card 12)
+   ================================================================ */
+(function init() {
+  const m = location.hash.match(/^#fc(\d+)$/);
+  if (m && +m[1] < FLASHCARDS.length) { flipIdx = +m[1]; currentMode = 'flip'; }
+  applyStaticI18n();
+  setMode(currentMode);
+  updateFrcProgress();
+})();
+</script>
 </body>
 </html>

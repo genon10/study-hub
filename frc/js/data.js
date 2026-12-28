@@ -30,6 +30,39 @@ const LANG = {
   'write.check':       { he: '✓ בדוק',   en: '✓ Check',        mix: '✓ Check' },
   'tf.true-btn':  { he: '✅ נכון',        en: '✅ True',         mix: '✅ True' },
   'tf.false-btn': { he: '❌ שגוי',        en: '❌ False',        mix: '❌ False' },
+
+  // ---- flashcards page (frc/flashcards.html) ----
+  'fcp.subtitle':    { he: '5 מצבי לימוד — הפוך · למד · התאם · נכון/שגוי · כתיבה', en: '5 study modes — Flip · Learn · Match · True/False · Write', mix: '5 modes — Flip · Learn · Match · T/F · Write' },
+  'fcp.desc.flip':   { he: 'לחץ להפוך · החלק שמאלה/ימינה', en: 'Click to flip · swipe left/right', mix: 'Click to flip · החלק לצדדים' },
+  'fcp.desc.learn':  { he: 'ראה שאלה, הצג תשובה, סמן אם ידעת', en: 'See the question, reveal, mark if you knew it', mix: 'שאלה → Show answer → ידעתי?' },
+  'fcp.desc.match':  { he: 'התאם מונח להגדרה', en: 'Match each term to its definition', mix: 'Match term ↔ הגדרה' },
+  'fcp.desc.tf':     { he: 'נכון או שגוי? עם הסבר אחרי כל תשובה', en: 'True or false? With an explanation after each answer', mix: 'True/False + הסבר' },
+  'fcp.desc.write':  { he: 'קרא תיאור — כתוב את המונח באנגלית', en: 'Read the description — type the English term', mix: 'קרא תיאור — type the term' },
+  'fcp.label.q':     { he: 'שאלה', en: 'Question', mix: 'Question' },
+  'fcp.label.a':     { he: 'תשובה', en: 'Answer', mix: 'Answer' },
+  'fcp.kbd':         { he: 'מקלדת: ← → לניווט | רווח להפוך', en: 'Keyboard: ← → to navigate | Space to flip', mix: 'Keyboard: ← → | Space = flip' },
+  'fcp.stat.seen':   { he: 'נראו', en: 'seen', mix: 'seen' },
+  'fcp.stat.pct':    { he: 'השלמה', en: 'complete', mix: 'complete' },
+  'fcp.stat.left':   { he: 'נותרו', en: 'left', mix: 'left' },
+  'fcp.reset-confirm': { he: 'לאפס את כל הכרטיסיות שראית?', en: 'Reset all seen cards?', mix: 'Reset all seen cards?' },
+  'fcp.learn.stats': { he: '{got} ידעתי · {rev} לחזור', en: '{got} knew · {rev} to review', mix: '{got} knew · {rev} לחזור' },
+  'fcp.learn.done':  { he: 'סיימת! ידעת {got}/{total}', en: 'Done! You knew {got}/{total}', mix: 'Done! {got}/{total} ידעתי' },
+  'fcp.match.pairs': { he: '{n}/{total} זוגות', en: '{n}/{total} pairs', mix: '{n}/{total} pairs' },
+  'fcp.match.reshuffle': { he: '🔀 ערבב מחדש', en: '🔀 Reshuffle', mix: '🔀 Reshuffle' },
+  'fcp.match.best':  { he: 'שיא: {t}', en: 'Best: {t}', mix: 'Best: {t}' },
+  'fcp.match.done':  { he: 'כל הזוגות הותאמו!', en: 'All pairs matched!', mix: 'All pairs matched!' },
+  'fcp.match.newbest': { he: 'זמן: {t} ⭐ שיא חדש!', en: 'Time: {t} ⭐ New best!', mix: 'Time: {t} ⭐ New best!' },
+  'fcp.match.time':  { he: 'זמן: {t} · שיא: {b}', en: 'Time: {t} · Best: {b}', mix: 'Time: {t} · Best: {b}' },
+  'fcp.new-round':   { he: '🔀 סיבוב חדש', en: '🔀 New round', mix: '🔀 New round' },
+  'fcp.correct-n':   { he: '{n} נכון', en: '{n} correct', mix: '{n} correct' },
+  'fcp.try-again':   { he: '🔄 נסה שוב', en: '🔄 Try again', mix: '🔄 Try again' },
+  'fcp.done.great':  { he: 'מצוין!', en: 'Excellent!', mix: 'Excellent!' },
+  'fcp.done.ok':     { he: 'לא רע!', en: 'Not bad!', mix: 'Not bad!' },
+  'fcp.done.more':   { he: 'כדאי לחזור על החומר', en: 'Worth reviewing the material', mix: 'כדאי לחזור על החומר' },
+  'fcp.done.sub':    { he: '{n}/{total} נכון ({p}%)', en: '{n}/{total} correct ({p}%)', mix: '{n}/{total} correct ({p}%)' },
+  'fcp.write.ok':    { he: '✅ נכון! "{a}"', en: '✅ Correct! "{a}"', mix: '✅ Correct! "{a}"' },
+  'fcp.write.bad':   { he: '❌ התשובה הנכונה: "{a}"', en: '❌ Correct answer: "{a}"', mix: '❌ Correct answer: "{a}"' },
+  'fcp.write.skip':  { he: 'לא יודע', en: "Don't know", mix: "Don't know" },
 };
 
 if (typeof getLang === 'undefined') {
@@ -45,7 +78,7 @@ if (typeof t === 'undefined') {
 }
 
 // ----------------------------------------------------------------
-// FLASHCARDS (55 cards — covers all accordion sections + quiz Qs)
+// FLASHCARDS (69 cards — covers all accordion sections + quiz Qs)
 // ----------------------------------------------------------------
 const FLASHCARDS = [
   // ---- מרכב / Drivetrain ----
